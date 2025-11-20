@@ -1,5 +1,12 @@
 {
   "dependencies": {
     "express": "^5.1.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.11"
   }
 }
