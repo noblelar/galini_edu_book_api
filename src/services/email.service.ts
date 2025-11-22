@@ -19,6 +19,7 @@ export class EmailService {
       this.transporter = nodemailer.createTransport({
         host: 'smtp.sendgrid.net',
         port: 587,
+        secure: false,
         auth: {
           user: 'apikey',
           pass: appConfig.email.sendGrid.apiKey,
@@ -28,8 +29,8 @@ export class EmailService {
       // SMTP configuration
       this.transporter = nodemailer.createTransport({
         host: appConfig.email.smtp.host,
-        port: appConfig.email.smtp.port,
-        secure: appConfig.email.smtp.secure,
+        port: appConfig.email.smtp.port || 587,
+        secure: appConfig.email.smtp.secure || false,
         auth: appConfig.email.smtp.auth,
       });
     } else {
