@@ -98,7 +98,7 @@ export const updateAvailability = asyncHandler(async (req: AuthenticatedRequest,
     return res.status(401).json({ success: false, error: { message: 'Not authenticated' } });
   }
 
-  const { availabilityId } = req.params;
+  const { availabilityId } = req.params as { availabilityId: string };
   const input = updateAvailabilitySchema.parse(req.body);
   const availability = await tutorService.updateAvailability(availabilityId, input, req.user.id);
 
@@ -113,7 +113,7 @@ export const deleteAvailability = asyncHandler(async (req: AuthenticatedRequest,
     return res.status(401).json({ success: false, error: { message: 'Not authenticated' } });
   }
 
-  const { availabilityId } = req.params;
+  const { availabilityId } = req.params as { availabilityId: string };
   const result = await tutorService.deleteAvailability(availabilityId, req.user.id);
 
   res.status(200).json({
