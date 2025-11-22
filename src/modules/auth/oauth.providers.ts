@@ -137,12 +137,12 @@ export const setupOAuth = () => {
   }
 
   // Serialize user
-  passport.serializeUser((user: any, done) => {
+  passport.serializeUser((user: any, done: any) => {
     done(null, user.id);
   });
 
   // Deserialize user
-  passport.deserializeUser(async (id: string, done) => {
+  passport.deserializeUser(async (id: string, done: any) => {
     try {
       const user = await prisma.user.findUnique({
         where: { id },
