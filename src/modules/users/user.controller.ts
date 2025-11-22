@@ -38,7 +38,7 @@ export const updateMe = asyncHandler(async (req: AuthenticatedRequest, res: Resp
 });
 
 export const getUser = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  const { id } = req.params;
+  const { id } = req.params as { id: string };
   const user = await userService.getUserById(id);
 
   res.status(200).json({
