@@ -27,9 +27,12 @@ export const errorHandler = (
   if (err instanceof ZodError) {
     statusCode = 400;
     message = 'Validation Error';
-    errors = err.errors.map((error) => ({
+    errors = (err as any).errors?.map((error: any) => ({
       path: error.path.join('.'),
       message: error.message,
+    })) || err.issues?.map((issue: any) => ({
+      path: issue.path.join('.'),
+      message: issue.message,
     }));
   }
   // Custom API errors
