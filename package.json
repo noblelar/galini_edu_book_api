@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "main": "app.ts",
   "dependencies": {
+    "@prisma/client": "^7.0.0",
     "express": "^5.1.0",
-    "nodemon": "^3.1.11"
+    "nodemon": "^3.1.11",
+    "prisma": "^7.0.0"
   },
   "scripts": {
     "start": "node dist/app.ts",
