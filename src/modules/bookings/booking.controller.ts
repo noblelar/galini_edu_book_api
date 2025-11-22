@@ -54,7 +54,7 @@ export const updateBooking = asyncHandler(async (req: AuthenticatedRequest, res:
     return res.status(401).json({ success: false, error: { message: 'Not authenticated' } });
   }
 
-  const { bookingId } = req.params;
+  const { bookingId } = req.params as { bookingId: string };
   const input = updateBookingSchema.parse(req.body);
   const booking = await bookingService.updateBooking(bookingId, req.user.id, input);
 
@@ -69,7 +69,7 @@ export const cancelBooking = asyncHandler(async (req: AuthenticatedRequest, res:
     return res.status(401).json({ success: false, error: { message: 'Not authenticated' } });
   }
 
-  const { bookingId } = req.params;
+  const { bookingId } = req.params as { bookingId: string };
   const input = cancelBookingSchema.parse(req.body);
   const booking = await bookingService.cancelBooking(bookingId, req.user.id, input);
 
