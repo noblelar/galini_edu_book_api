@@ -322,7 +322,7 @@ export class BookingService {
         subject: booking.subject,
         tutorName: `${booking.tutor.firstName} ${booking.tutor.lastName}`,
         startTime: booking.startTime,
-        reason: input?.reason,
+        reason: input?.reason || '',
       });
 
       await emailService.sendBookingCancellationEmail({
@@ -331,7 +331,7 @@ export class BookingService {
         subject: booking.subject,
         tutorName: 'this booking',
         startTime: booking.startTime,
-        reason: input?.reason,
+        reason: input?.reason || '',
       });
     } catch (error) {
       console.error('Failed to send cancellation emails:', error);
