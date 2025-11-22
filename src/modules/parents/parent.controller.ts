@@ -72,8 +72,8 @@ export const getStudent = asyncHandler(async (req: AuthenticatedRequest, res: Re
     return res.status(401).json({ success: false, error: { message: 'Not authenticated' } });
   }
 
-  const { studentId } = req.params;
-  const parent = await require('./parent.service').parentService.getParentProfile?.(req.user.id);
+  const { studentId } = req.params as { studentId: string };
+  const parent = await parentService.getParentProfile(req.user.id);
   const parentId = parent?.id;
 
   if (!parentId) {
@@ -93,8 +93,8 @@ export const updateStudent = asyncHandler(async (req: AuthenticatedRequest, res:
     return res.status(401).json({ success: false, error: { message: 'Not authenticated' } });
   }
 
-  const { studentId } = req.params;
-  const parent = await require('./parent.service').parentService.getParentProfile?.(req.user.id);
+  const { studentId } = req.params as { studentId: string };
+  const parent = await parentService.getParentProfile(req.user.id);
   const parentId = parent?.id;
 
   if (!parentId) {
