@@ -209,7 +209,7 @@ export class EmailService {
     subject: string;
     tutorName: string;
     startTime: Date;
-    reason?: string;
+    reason?: string | null;
   }): Promise<void> {
     const dateFormatter = new Intl.DateTimeFormat('en-GB', {
       weekday: 'long',
