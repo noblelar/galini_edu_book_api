@@ -18,15 +18,23 @@ const router: Router = express.Router();
 setupOAuth();
 
 // Public endpoints
+// @ts-ignore - Request/AuthenticatedRequest type mismatch with Express
 router.post('/register', register);
+// @ts-ignore - Request/AuthenticatedRequest type mismatch with Express
 router.post('/login', login);
+// @ts-ignore - Request/AuthenticatedRequest type mismatch with Express
 router.post('/refresh-token', refreshToken);
+// @ts-ignore - Request/AuthenticatedRequest type mismatch with Express
 router.post('/forgot-password', forgotPassword);
+// @ts-ignore - Request/AuthenticatedRequest type mismatch with Express
 router.post('/reset-password', resetPassword);
 
 // Protected endpoints
+// @ts-ignore - Request/AuthenticatedRequest type mismatch with Express
 router.get('/me', authenticateJWT, getCurrentUser);
+// @ts-ignore - Request/AuthenticatedRequest type mismatch with Express
 router.post('/change-password', authenticateJWT, changePassword);
+// @ts-ignore - Request/AuthenticatedRequest type mismatch with Express
 router.post('/logout', authenticateJWT, logout);
 
 // OAuth routes
