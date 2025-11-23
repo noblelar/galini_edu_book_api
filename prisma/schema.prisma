@@ -146,7 +146,6 @@ model User {
   payments              Payment[]
   payouts               TutorPayout[]
   availability          TutorAvailability[]
-  tutorSubjects         TutorSubject[]
   
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
@@ -184,8 +183,8 @@ model Parent {
   
   // Relations
   students              Student[]               @relation("ParentStudents")
-  bookings              Booking[]
-  payments              Payment[]
+  bookings              Booking[]               @relation("ParentBookings")
+  payments              Payment[]               @relation("ParentPayments")
   
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
@@ -210,7 +209,6 @@ model Student {
   
   // Relations
   bookings              BookingStudent[]
-  lessons               Lesson[]                @relation("Students")
   homework              Homework[]              @relation("AssignedTo")
   homeworkSubmissions   HomeworkSubmission[]
   
@@ -250,9 +248,9 @@ model Tutor {
   stripeDashboardUrl    String?
   
   // Relations
-  bookings              Booking[]
-  lessons               Lesson[]                @relation("Tutor")
-  homeworkAssignments   Homework[]              @relation("Tutor")
+  bookings              Booking[]               @relation("TutorBookings")
+  lessons               Lesson[]                @relation("TutorLessons")
+  homeworkAssignments   Homework[]              @relation("TutorAssignments")
   announcements         Announcement[]          @relation("TutorAnnouncements")
   payouts               TutorPayout[]
   
@@ -311,8 +309,12 @@ model Booking {
   // Participants
   parentId              String
   parent                User                    @relation("Parent", fields: [parentId], references: [id], onDelete: Cascade)
+  parentProfile         Parent                  @relation("ParentBookings", fields: [parentId], references: [userId], onDelete: Cascade)
+  
   tutorId               String
   tutor                 User                    @relation("Tutor", fields: [tutorId], references: [id], onDelete: Cascade)
+  tutorProfile          Tutor                   @relation("TutorBookings", fields: [tutorId], references: [userId], onDelete: Cascade)
+  
   createdById           String
   createdBy             User                    @relation("CreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   
@@ -442,7 +444,7 @@ model Homework {
   assignedById          String
   assignedBy            User                    @relation("AssignedBy", fields: [assignedById], references: [id])
   tutorId               String
-  tutor                 Tutor                   @relation(fields: [tutorId], references: [id])
+  tutor                 Tutor                   @relation("TutorAssignments", fields: [tutorId], references: [id])
   
   // Assignment targets
   studentIds            String[]                // array of student IDs
@@ -650,7 +652,7 @@ model Payment {
   user                  User                    @relation(fields: [userId], references: [id], onDelete: SetNull)
   
   parentId              String
-  parent                Parent                  @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  parent                Parent                  @relation("ParentPayments", fields: [parentId], references: [userId], onDelete: SetNull)
   
   // Payment details
   amount                Float
