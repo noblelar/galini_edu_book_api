@@ -96,7 +96,7 @@ enum AnnouncementScope {
   STUDENTS_ONLY
 }
 
-// Core User Tables
+// Core User Table
 model User {
   id                    String                  @id @default(cuid())
   email                 String                  @unique
@@ -107,40 +107,33 @@ model User {
   profileImageUrl       String?
   roles                 Role[]                  @default([PARENT])
   
-  // Auth
   emailVerified         Boolean                 @default(false)
   emailVerificationToken String?
   emailVerificationExpiresAt DateTime?
   
-  // OAuth
-  authProvider          String?                 // 'local', 'google', 'apple', 'microsoft'
+  authProvider          String?
   providerId            String?
   
-  // Password reset
   passwordResetToken    String?
   passwordResetExpiresAt DateTime?
   
-  // Refresh tokens
+  // Relations
   refreshTokens         RefreshToken[]
-  
-  // User profiles
   parent                Parent?
   student               Student?
   tutor                 Tutor?
-  
-  // Relations
   conversations         ConversationParticipant[]
   messages              Message[]
   sentNotifications     Notification[]
   receivedNotifications UserNotification[]
-  createdBookings       Booking[]              @relation("CreatedBy")
-  parentBookings        Booking[]              @relation("Parent")
-  tutorBookings         Booking[]              @relation("Tutor")
+  createdBookings       Booking[]               @relation("CreatedBy")
+  parentUserBookings    Booking[]               @relation("ParentUser")
+  tutorUserBookings     Booking[]               @relation("TutorUser")
   studentBookings       BookingStudent[]
-  lessons               Lesson[]               @relation("Tutor")
-  studentLessons        Lesson[]               @relation("Students")
+  tutorLessons          Lesson[]                @relation("TutorLessons")
+  studentLessons        Lesson[]                @relation("StudentLessons")
   materials             LessonMaterial[]
-  homeworkAssignments   Homework[]             @relation("AssignedBy")
+  homeworkByUser        Homework[]              @relation("AssignedByUser")
   homeworkSubmissions   HomeworkSubmission[]
   createdAnnouncements  Announcement[]
   payments              Payment[]
@@ -151,7 +144,6 @@ model User {
   updatedAt             DateTime                @updatedAt
 
   @@index([email])
-  @@index([authProvider, providerId])
 }
 
 model RefreshToken {
@@ -165,26 +157,20 @@ model RefreshToken {
   createdAt             DateTime                @default(now())
 
   @@index([userId])
-  @@index([token])
 }
 
-// Parent Profile
 model Parent {
   id                    String                  @id @default(cuid())
   userId                String                  @unique
   user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  // Profile info
   numberOfChildren      Int                     @default(0)
   billingAddress        String?
   billingCity           String?
   billingPostalCode     String?
   billingCountry        String?
   
-  // Relations
   students              Student[]               @relation("ParentStudents")
-  bookings              Booking[]               @relation("ParentBookings")
-  payments              Payment[]               @relation("ParentPayments")
   
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
@@ -192,65 +178,52 @@ model Parent {
   @@index([userId])
 }
 
-// Student Profile
 model Student {
   id                    String                  @id @default(cuid())
   userId                String                  @unique
   user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  // Profile info
   parentId              String
   parent                Parent                  @relation("ParentStudents", fields: [parentId], references: [id], onDelete: Cascade)
   
-  yearGroup             Int?                    // e.g., 11 for year 11
+  yearGroup             Int?
   schoolName            String?
-  subjects              String[]                // JSON array of subject interests
+  subjects              String[]
   learningObjectives    String?
   
-  // Relations
   bookings              BookingStudent[]
-  homework              Homework[]              @relation("AssignedTo")
+  homework              Homework[]              @relation("AssignedToStudents")
   homeworkSubmissions   HomeworkSubmission[]
   
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
 
   @@index([parentId])
-  @@index([userId])
 }
 
-// Tutor Profile
 model Tutor {
   id                    String                  @id @default(cuid())
   userId                String                  @unique
   user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  // Profile info
   bio                   String?
   qualifications        String?
   experience            String?
   averageRating         Float                   @default(0)
   totalReviews          Int                     @default(0)
   
-  // Verification
   verificationStatus    TutorVerificationStatus @default(PENDING)
   verificationDocument  String?
   verificationDate      DateTime?
   
-  // Subjects
   subjects              TutorSubject[]
-  
-  // Availability
   availability          TutorAvailability[]
-  
-  // Stripe Connect (for payouts)
   stripeAccountId       String?
   stripeDashboardUrl    String?
   
-  // Relations
   bookings              Booking[]               @relation("TutorBookings")
   lessons               Lesson[]                @relation("TutorLessons")
-  homeworkAssignments   Homework[]              @relation("TutorAssignments")
+  homeworkAssignments   Homework[]              @relation("TutorHomework")
   announcements         Announcement[]          @relation("TutorAnnouncements")
   payouts               TutorPayout[]
   
@@ -258,27 +231,23 @@ model Tutor {
   updatedAt             DateTime                @updatedAt
 
   @@index([userId])
-  @@index([verificationStatus])
 }
 
-// Tutor Subjects
 model TutorSubject {
   id                    String                  @id @default(cuid())
   tutorId               String
   tutor                 Tutor                   @relation(fields: [tutorId], references: [id], onDelete: Cascade)
   
-  subject               String                  // e.g., "Mathematics", "English"
-  level                 String?                 // e.g., "GCSE", "A-Level", "Primary"
+  subject               String
+  level                 String?
   hourlyRate            Float
   
   createdAt             DateTime                @default(now())
 
   @@unique([tutorId, subject, level])
   @@index([tutorId])
-  @@index([subject])
 }
 
-// Tutor Availability (2-hour slots)
 model TutorAvailability {
   id                    String                  @id @default(cuid())
   tutorId               String
@@ -286,74 +255,61 @@ model TutorAvailability {
   userId                String
   user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  dayOfWeek             Int                     // 0-6 (Monday-Sunday)
-  startTime             String                  // HH:mm format, e.g., "09:00"
-  endTime               String                  // HH:mm format, e.g., "11:00"
+  dayOfWeek             Int
+  startTime             String
+  endTime               String
   isAvailable           Boolean                 @default(true)
   
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
 
   @@index([tutorId])
-  @@index([userId])
 }
 
-// Bookings (1:1 and Group)
 model Booking {
   id                    String                  @id @default(cuid())
   
-  // Booking details
   type                  BookingType             @default(ONE_TO_ONE)
   status                BookingStatus           @default(PENDING)
   
-  // Participants
-  parentId              String
-  parent                User                    @relation("Parent", fields: [parentId], references: [id], onDelete: Cascade)
-  parentProfile         Parent                  @relation("ParentBookings", fields: [parentId], references: [userId], onDelete: Cascade)
+  parentUserId          String
+  parentUser            User                    @relation("ParentUser", fields: [parentUserId], references: [id], onDelete: Cascade)
   
-  tutorId               String
-  tutor                 User                    @relation("Tutor", fields: [tutorId], references: [id], onDelete: Cascade)
-  tutorProfile          Tutor                   @relation("TutorBookings", fields: [tutorId], references: [userId], onDelete: Cascade)
+  tutorUserId           String
+  tutorUser             User                    @relation("TutorUser", fields: [tutorUserId], references: [id], onDelete: Cascade)
+  tutorProfile          Tutor                   @relation("TutorBookings", fields: [tutorUserId], references: [userId], onDelete: Cascade)
   
   createdById           String
   createdBy             User                    @relation("CreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   
-  // For group bookings
   students              BookingStudent[]
   maxStudents           Int                     @default(1)
   
-  // Subject and lesson details
   subject               String
   topic                 String?
   level                 String?
   
-  // Scheduling
   startTime             DateTime
   endTime               DateTime
-  duration              Int                     // in minutes, typically 120
+  duration              Int
   
-  // Location/Meeting
   location              String?
   meetingLink           String?
   
-  // Notes
   notes                 String?
   specialRequirements   String?
   
-  // Related
   lesson                Lesson?
   payment               Payment?
   
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
 
-  @@index([parentId])
-  @@index([tutorId])
+  @@index([parentUserId])
+  @@index([tutorUserId])
   @@index([status])
-  @@index([startTime])
 }
 
-// Booking Students (for group bookings)
 model BookingStudent {
   id                    String                  @id @default(cuid())
   bookingId             String
@@ -366,53 +322,41 @@ model BookingStudent {
   createdAt             DateTime                @default(now())
 
   @@unique([bookingId, studentId])
-  @@index([bookingId])
-  @@index([studentId])
 }
 
-// Lessons (created from bookings)
 model Lesson {
   id                    String                  @id @default(cuid())
   
-  // Relation to booking
   bookingId             String                  @unique
   booking               Booking                 @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   
-  // Lesson details
   status                LessonStatus            @default(SCHEDULED)
   subject               String
   topic                 String?
   description           String?
   
-  // Participants
-  tutorId               String
-  tutor                 User                    @relation("Tutor", fields: [tutorId], references: [id], onDelete: Cascade)
-  studentIds            String[]                // for group lessons
-  students              User[]                  @relation("Students")
+  tutorUserId           String
+  tutorUser             User                    @relation("TutorLessons", fields: [tutorUserId], references: [id], onDelete: Cascade)
+  tutorProfile          Tutor                   @relation("TutorLessons", fields: [tutorUserId], references: [userId])
   
-  // Scheduling
+  studentUserIds        String[]
+  studentUsers          User[]                  @relation("StudentLessons")
+  
   startTime             DateTime
   endTime               DateTime
   
-  // Materials
   materials             LessonMaterial[]
-  
-  // Homework
   homework              Homework[]
   
-  // Notes
   tutorNotes            String?
   studentFeedback       String?
   
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
 
-  @@index([tutorId])
-  @@index([status])
-  @@index([startTime])
+  @@index([tutorUserId])
 }
 
-// Lesson Materials
 model LessonMaterial {
   id                    String                  @id @default(cuid())
   lessonId              String
@@ -421,17 +365,15 @@ model LessonMaterial {
   title                 String
   description           String?
   fileUrl               String
-  fileType              String                  // pdf, doc, video, etc.
+  fileType              String
   uploadedById          String
   uploadedBy            User                    @relation(fields: [uploadedById], references: [id])
   
   createdAt             DateTime                @default(now())
 
   @@index([lessonId])
-  @@index([uploadedById])
 }
 
-// Homework
 model Homework {
   id                    String                  @id @default(cuid())
   lessonId              String
@@ -441,29 +383,23 @@ model Homework {
   description           String
   instructions          String?
   
-  assignedById          String
-  assignedBy            User                    @relation("AssignedBy", fields: [assignedById], references: [id])
+  assignedByUserId      String
+  assignedByUser        User                    @relation("AssignedByUser", fields: [assignedByUserId], references: [id])
   tutorId               String
-  tutor                 Tutor                   @relation("TutorAssignments", fields: [tutorId], references: [id])
+  tutor                 Tutor                   @relation("TutorHomework", fields: [tutorId], references: [id])
   
-  // Assignment targets
-  studentIds            String[]                // array of student IDs
-  students              Student[]               @relation("AssignedTo")
+  studentIds            String[]
+  students              Student[]               @relation("AssignedToStudents")
   
-  // Dates
   dueDate               DateTime
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
   
-  // Submissions
   submissions           HomeworkSubmission[]
 
-  @@index([lessonId])
   @@index([tutorId])
-  @@index([dueDate])
 }
 
-// Homework Submissions
 model HomeworkSubmission {
   id                    String                  @id @default(cuid())
   homeworkId            String
@@ -479,7 +415,6 @@ model HomeworkSubmission {
   submissionUrl         String?
   submittedAt           DateTime
   
-  // Feedback
   feedback              String?
   grade                 String?
   gradePercentage       Int?
@@ -489,15 +424,11 @@ model HomeworkSubmission {
   updatedAt             DateTime                @updatedAt
 
   @@unique([homeworkId, studentId])
-  @@index([homeworkId])
-  @@index([studentId])
 }
 
-// Conversations (for messaging)
 model Conversation {
   id                    String                  @id @default(cuid())
   
-  // Type of conversation
   isGroup               Boolean                 @default(false)
   name                  String?
   
@@ -506,11 +437,8 @@ model Conversation {
   
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
-
-  @@index([createdAt])
 }
 
-// Conversation Participants
 model ConversationParticipant {
   id                    String                  @id @default(cuid())
   conversationId        String
@@ -525,11 +453,8 @@ model ConversationParticipant {
   createdAt             DateTime                @default(now())
 
   @@unique([conversationId, userId])
-  @@index([conversationId])
-  @@index([userId])
 }
 
-// Messages
 model Message {
   id                    String                  @id @default(cuid())
   conversationId        String
@@ -549,37 +474,28 @@ model Message {
   updatedAt             DateTime                @updatedAt
 
   @@index([conversationId])
-  @@index([senderId])
-  @@index([createdAt])
 }
 
-// Announcements (Tutor-specific and Admin global)
 model Announcement {
   id                    String                  @id @default(cuid())
   
   title                 String
   content               String
   
-  // Creator
   createdById           String
   createdBy             User                    @relation(fields: [createdById], references: [id])
   
-  // Scope
   scope                 AnnouncementScope       @default(PERSONAL)
   
-  // For tutor announcements
   tutorId               String?
   tutor                 Tutor?                  @relation("TutorAnnouncements", fields: [tutorId], references: [id], onDelete: SetNull)
   
-  // For targeted announcements
-  targetStudentIds      String[]                // array of student IDs
-  targetBookingIds      String[]                // array of booking IDs for group announcements
+  targetStudentIds      String[]
+  targetBookingIds      String[]
   
-  // For admin global announcements
-  targetUserRoles       Role[]                  // which roles to target
-  targetFilters         String?                 // JSON object for filtering (e.g., by subject, year group)
+  targetUserRoles       Role[]
+  targetFilters         String?
   
-  // Settings
   isPinned              Boolean                 @default(false)
   sendEmail             Boolean                 @default(true)
   emailSentAt           DateTime?
@@ -588,12 +504,8 @@ model Announcement {
   updatedAt             DateTime                @updatedAt
 
   @@index([createdById])
-  @@index([tutorId])
-  @@index([scope])
-  @@index([createdAt])
 }
 
-// Notifications
 model Notification {
   id                    String                  @id @default(cuid())
   
@@ -601,14 +513,11 @@ model Notification {
   title                 String
   message               String
   
-  // Creator
   createdById           String
   createdBy             User                    @relation(fields: [createdById], references: [id], onDelete: Cascade)
   
-  // Recipients
   recipients            UserNotification[]
   
-  // Related entities
   bookingId             String?
   announcementId        String?
   messageId             String?
@@ -618,11 +527,8 @@ model Notification {
   createdAt             DateTime                @default(now())
 
   @@index([createdById])
-  @@index([type])
-  @@index([createdAt])
 }
 
-// User Notification Tracking
 model UserNotification {
   id                    String                  @id @default(cuid())
   notificationId        String
@@ -637,11 +543,8 @@ model UserNotification {
   createdAt             DateTime                @default(now())
 
   @@unique([notificationId, userId])
-  @@index([userId])
-  @@index([isRead])
 }
 
-// Payments (Stripe integration)
 model Payment {
   id                    String                  @id @default(cuid())
   
@@ -651,25 +554,18 @@ model Payment {
   userId                String
   user                  User                    @relation(fields: [userId], references: [id], onDelete: SetNull)
   
-  parentId              String
-  parent                Parent                  @relation("ParentPayments", fields: [parentId], references: [userId], onDelete: SetNull)
-  
-  // Payment details
   amount                Float
   currency              String                  @default("GBP")
   status                PaymentStatus           @default(PENDING)
   method                PaymentMethod           @default(STRIPE)
   
-  // Stripe details
   stripeCheckoutSessionId String?
   stripePaymentIntentId String?
   stripeTransactionId   String?
   
-  // Receipt
   receiptUrl            String?
   receiptEmailSentAt    DateTime?
   
-  // Dates
   paidAt                DateTime?
   refundedAt            DateTime?
   refundReason          String?
@@ -678,12 +574,9 @@ model Payment {
   updatedAt             DateTime                @updatedAt
 
   @@index([userId])
-  @@index([parentId])
   @@index([status])
-  @@index([bookingId])
 }
 
-// Tutor Payouts
 model TutorPayout {
   id                    String                  @id @default(cuid())
   
@@ -692,26 +585,20 @@ model TutorPayout {
   userId                String
   user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  // Payout details
   amount                Float
   currency              String                  @default("GBP")
   status                PaymentStatus           @default(PENDING)
   
-  // Stripe details
   stripeTransferId      String?
   stripeBankAccountId   String?
   
-  // Date range for this payout
   periodStartDate       DateTime
   periodEndDate         DateTime
   
-  // Dates
   processedAt           DateTime?
   
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
 
   @@index([tutorId])
-  @@index([userId])
-  @@index([status])
 }
