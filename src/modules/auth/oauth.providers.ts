@@ -2,6 +2,16 @@ import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import { Strategy as AppleStrategy } from 'passport-apple';
 import { Strategy as OAuth2Strategy } from 'passport-oauth2';
+
+declare module 'passport' {
+  namespace Passport {
+    interface User {
+      id: string;
+      email: string;
+      roles: string[];
+    }
+  }
+}
 import { appConfig } from '../../config/env';
 import { AuthService } from './auth.service';
 import { generateAccessToken, generateRefreshToken } from '../../utils/jwt';
@@ -19,7 +29,7 @@ export const setupOAuth = () => {
           clientSecret: appConfig.oauth.google.clientSecret,
           callbackURL: appConfig.oauth.google.callbackUrl,
         },
-        async (accessToken, refreshToken, profile, done) => {
+        async (accessToken: string, refreshToken: string, profile: any, done: any) => {
           try {
             const email = profile.emails?.[0]?.value;
             const firstName = profile.name?.givenName || profile.displayName || '';
@@ -62,7 +72,7 @@ export const setupOAuth = () => {
           privateKeyString: appConfig.oauth.apple.privateKey,
           callbackURL: appConfig.oauth.apple.callbackUrl,
         },
-        async (accessToken, refreshToken, idToken, profile, done) => {
+        async (accessToken: string, refreshToken: string, idToken: string, profile: any, done: any) => {
           try {
             const email = profile.email || profile.id + '@appleid.apple.com';
             const firstName = profile.name?.firstName || 'Apple';
@@ -103,7 +113,7 @@ export const setupOAuth = () => {
           callbackURL: appConfig.oauth.microsoft.callbackUrl,
           scope: ['openid', 'profile', 'email'],
         },
-        async (accessToken, refreshToken, profile, done) => {
+        async (accessToken: string, refreshToken: string, profile: any, done: any) => {
           try {
             // Note: This is a generic implementation. Microsoft profile format may vary
             const email = profile.mail || profile.userPrincipalName || '';
