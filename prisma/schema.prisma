@@ -221,8 +221,6 @@ model Tutor {
   stripeAccountId       String?
   stripeDashboardUrl    String?
   
-  bookings              Booking[]               @relation("TutorBookings")
-  lessons               Lesson[]                @relation("TutorLessons")
   homeworkAssignments   Homework[]              @relation("TutorHomework")
   announcements         Announcement[]          @relation("TutorAnnouncements")
   payouts               TutorPayout[]
