@@ -1,5 +1,5 @@
-const { createApp } = require('./app');
-const { appConfig } = require('./config/env');
+import { createApp } from './app.js';
+import { appConfig } from './config/env.js';
 
 const app = createApp();
 
