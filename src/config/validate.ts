@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  PORT: z.string().pipe(z.coerce.number()).default('3000'),
+  PORT: z.string().pipe(z.coerce.number()).default(3000 as any),
   DATABASE_URL: z.string().url(),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
@@ -54,15 +54,15 @@ export type Env = z.infer<typeof envSchema>;
 
 export function validateEnv(): Env {
   const env = process.env;
-  
+
   try {
     return envSchema.parse(env);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      const errors = error.errors
-        .map((err) => `${err.path.join('.')}: ${err.message}`)
+      const errors = (error as any).issues
+        .map((issue: any) => `${issue.path.join('.')}: ${issue.message}`)
         .join('\n');
-      
+
       throw new Error(`Environment validation failed:\n${errors}`);
     }
     throw error;
