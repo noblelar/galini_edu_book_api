@@ -5,11 +5,11 @@ import { ApiError } from '../utils/error-handler';
 import { prisma } from '../utils/prisma';
 
 export interface AuthenticatedRequest extends Request {
-  user?: {
+  user: {
     id: string;
     email: string;
     roles: string[];
-  };
+  } | undefined;
 }
 
 export const authenticateJWT = async (
