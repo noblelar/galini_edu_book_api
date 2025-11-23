@@ -1,9 +1,8 @@
 {
   "name": "galini_booking_api",
   "version": "1.0.0",
-  "main": "server.ts",
+  "main": "src/server.ts",
   "description": "Production-ready REST API for LessonUK tutoring platform",
-  "type": "module",
   "dependencies": {
     "@prisma/client": "^5.8.0",
     "axios": "^1.13.2",
