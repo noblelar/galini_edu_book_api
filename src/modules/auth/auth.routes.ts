@@ -18,16 +18,16 @@ const router: Router = express.Router();
 setupOAuth();
 
 // Public endpoints
-router.post('/register', register);
-router.post('/login', login);
-router.post('/refresh-token', refreshToken);
-router.post('/forgot-password', forgotPassword);
-router.post('/reset-password', resetPassword);
+router.post('/register', register as any);
+router.post('/login', login as any);
+router.post('/refresh-token', refreshToken as any);
+router.post('/forgot-password', forgotPassword as any);
+router.post('/reset-password', resetPassword as any);
 
 // Protected endpoints
-router.get('/me', authenticateJWT, getCurrentUser);
-router.post('/change-password', authenticateJWT, changePassword);
-router.post('/logout', authenticateJWT, logout);
+router.get('/me', authenticateJWT, getCurrentUser as any);
+router.post('/change-password', authenticateJWT, changePassword as any);
+router.post('/logout', authenticateJWT, logout as any);
 
 // OAuth routes
 router.get('/google', (req, res, next) => {
