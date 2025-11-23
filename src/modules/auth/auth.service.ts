@@ -29,7 +29,7 @@ export class AuthService {
         passwordHash,
         firstName: input.firstName,
         lastName: input.lastName,
-        phoneNumber: input.phoneNumber,
+        phoneNumber: input.phoneNumber || null,
         roles: [input.role],
         authProvider: 'local',
       },
