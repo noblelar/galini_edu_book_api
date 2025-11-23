@@ -1,0 +1,600 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum Role {
+  ADMIN
+  PARENT
+  TUTOR
+  STUDENT
+}
+
+enum TutorVerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum BookingType {
+  ONE_TO_ONE
+  GROUP
+}
+
+enum LessonStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum HomeworkStatus {
+  ASSIGNED
+  SUBMITTED
+  GRADED
+  LATE
+}
+
+enum NotificationType {
+  BOOKING_CONFIRMED
+  BOOKING_CANCELLED
+  BOOKING_RESCHEDULED
+  MESSAGE
+  ANNOUNCEMENT
+  PAYMENT_SUCCESS
+  PAYMENT_FAILED
+  HOMEWORK_ASSIGNED
+  HOMEWORK_GRADED
+  NEW_MATERIAL
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+  NOTIFICATION
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  STRIPE
+  PAYPAL
+  BANK_TRANSFER
+}
+
+enum AnnouncementScope {
+  PERSONAL
+  GROUP
+  TUTOR_TO_STUDENTS
+  ALL_USERS
+  PARENTS_ONLY
+  TUTORS_ONLY
+  STUDENTS_ONLY
+}
+
+// Core User Table
+model User {
+  id                    String                  @id @default(cuid())
+  email                 String                  @unique
+  passwordHash          String?
+  firstName             String
+  lastName              String
+  phoneNumber           String?
+  profileImageUrl       String?
+  roles                 Role[]                  @default([PARENT])
+  
+  emailVerified         Boolean                 @default(false)
+  emailVerificationToken String?
+  emailVerificationExpiresAt DateTime?
+  
+  authProvider          String?
+  providerId            String?
+  
+  passwordResetToken    String?
+  passwordResetExpiresAt DateTime?
+  
+  // Relations
+  refreshTokens         RefreshToken[]
+  parent                Parent?
+  student               Student?
+  tutor                 Tutor?
+  conversations         ConversationParticipant[]
+  messages              Message[]
+  sentNotifications     Notification[]
+  receivedNotifications UserNotification[]
+  createdBookings       Booking[]               @relation("CreatedBy")
+  parentUserBookings    Booking[]               @relation("ParentUser")
+  tutorUserBookings     Booking[]               @relation("TutorUser")
+  studentBookings       BookingStudent[]
+  tutorLessons          Lesson[]                @relation("TutorLessons")
+  studentLessons        Lesson[]                @relation("StudentLessons")
+  materials             LessonMaterial[]
+  homeworkByUser        Homework[]              @relation("AssignedByUser")
+  homeworkSubmissions   HomeworkSubmission[]
+  createdAnnouncements  Announcement[]
+  payments              Payment[]
+  payouts               TutorPayout[]
+  availability          TutorAvailability[]
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([email])
+}
+
+model RefreshToken {
+  id                    String                  @id @default(cuid())
+  userId                String
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token                 String                  @unique
+  expiresAt             DateTime
+  revokedAt             DateTime?
+  
+  createdAt             DateTime                @default(now())
+
+  @@index([userId])
+}
+
+model Parent {
+  id                    String                  @id @default(cuid())
+  userId                String                  @unique
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  numberOfChildren      Int                     @default(0)
+  billingAddress        String?
+  billingCity           String?
+  billingPostalCode     String?
+  billingCountry        String?
+  
+  students              Student[]               @relation("ParentStudents")
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([userId])
+}
+
+model Student {
+  id                    String                  @id @default(cuid())
+  userId                String                  @unique
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  parentId              String
+  parent                Parent                  @relation("ParentStudents", fields: [parentId], references: [id], onDelete: Cascade)
+  
+  yearGroup             Int?
+  schoolName            String?
+  subjects              String[]
+  learningObjectives    String?
+  
+  bookings              BookingStudent[]
+  homework              Homework[]              @relation("AssignedToStudents")
+  homeworkSubmissions   HomeworkSubmission[]
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([parentId])
+}
+
+model Tutor {
+  id                    String                  @id @default(cuid())
+  userId                String                  @unique
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  bio                   String?
+  qualifications        String?
+  experience            String?
+  averageRating         Float                   @default(0)
+  totalReviews          Int                     @default(0)
+  
+  verificationStatus    TutorVerificationStatus @default(PENDING)
+  verificationDocument  String?
+  verificationDate      DateTime?
+  
+  subjects              TutorSubject[]
+  availability          TutorAvailability[]
+  stripeAccountId       String?
+  stripeDashboardUrl    String?
+  
+  homeworkAssignments   Homework[]              @relation("TutorHomework")
+  announcements         Announcement[]          @relation("TutorAnnouncements")
+  payouts               TutorPayout[]
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([userId])
+}
+
+model TutorSubject {
+  id                    String                  @id @default(cuid())
+  tutorId               String
+  tutor                 Tutor                   @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  
+  subject               String
+  level                 String?
+  hourlyRate            Float
+  
+  createdAt             DateTime                @default(now())
+
+  @@unique([tutorId, subject, level])
+  @@index([tutorId])
+}
+
+model TutorAvailability {
+  id                    String                  @id @default(cuid())
+  tutorId               String
+  tutor                 Tutor                   @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  userId                String
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  dayOfWeek             Int
+  startTime             String
+  endTime               String
+  isAvailable           Boolean                 @default(true)
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([tutorId])
+}
+
+model Booking {
+  id                    String                  @id @default(cuid())
+  
+  type                  BookingType             @default(ONE_TO_ONE)
+  status                BookingStatus           @default(PENDING)
+  
+  parentUserId          String
+  parentUser            User                    @relation("ParentUser", fields: [parentUserId], references: [id], onDelete: Cascade)
+  
+  tutorUserId           String
+  tutorUser             User                    @relation("TutorUser", fields: [tutorUserId], references: [id], onDelete: Cascade)
+  
+  createdById           String
+  createdBy             User                    @relation("CreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  
+  students              BookingStudent[]
+  maxStudents           Int                     @default(1)
+  
+  subject               String
+  topic                 String?
+  level                 String?
+  
+  startTime             DateTime
+  endTime               DateTime
+  duration              Int
+  
+  location              String?
+  meetingLink           String?
+  
+  notes                 String?
+  specialRequirements   String?
+  
+  lesson                Lesson?
+  payment               Payment?
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([parentUserId])
+  @@index([tutorUserId])
+  @@index([status])
+}
+
+model BookingStudent {
+  id                    String                  @id @default(cuid())
+  bookingId             String
+  booking               Booking                 @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  studentId             String
+  student               Student                 @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  userId                String
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt             DateTime                @default(now())
+
+  @@unique([bookingId, studentId])
+}
+
+model Lesson {
+  id                    String                  @id @default(cuid())
+  
+  bookingId             String                  @unique
+  booking               Booking                 @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  
+  status                LessonStatus            @default(SCHEDULED)
+  subject               String
+  topic                 String?
+  description           String?
+  
+  tutorUserId           String
+  tutorUser             User                    @relation("TutorLessons", fields: [tutorUserId], references: [id], onDelete: Cascade)
+  
+  studentUserIds        String[]
+  studentUsers          User[]                  @relation("StudentLessons")
+  
+  startTime             DateTime
+  endTime               DateTime
+  
+  materials             LessonMaterial[]
+  homework              Homework[]
+  
+  tutorNotes            String?
+  studentFeedback       String?
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([tutorUserId])
+}
+
+model LessonMaterial {
+  id                    String                  @id @default(cuid())
+  lessonId              String
+  lesson                Lesson                  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  
+  title                 String
+  description           String?
+  fileUrl               String
+  fileType              String
+  uploadedById          String
+  uploadedBy            User                    @relation(fields: [uploadedById], references: [id])
+  
+  createdAt             DateTime                @default(now())
+
+  @@index([lessonId])
+}
+
+model Homework {
+  id                    String                  @id @default(cuid())
+  lessonId              String
+  lesson                Lesson                  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  
+  title                 String
+  description           String
+  instructions          String?
+  
+  assignedByUserId      String
+  assignedByUser        User                    @relation("AssignedByUser", fields: [assignedByUserId], references: [id])
+  tutorId               String
+  tutor                 Tutor                   @relation("TutorHomework", fields: [tutorId], references: [id])
+  
+  studentIds            String[]
+  students              Student[]               @relation("AssignedToStudents")
+  
+  dueDate               DateTime
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  
+  submissions           HomeworkSubmission[]
+
+  @@index([tutorId])
+}
+
+model HomeworkSubmission {
+  id                    String                  @id @default(cuid())
+  homeworkId            String
+  homework              Homework                @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  
+  studentId             String
+  student               Student                 @relation(fields: [studentId], references: [id])
+  userId                String
+  user                  User                    @relation(fields: [userId], references: [id])
+  
+  status                HomeworkStatus          @default(SUBMITTED)
+  submissionText        String?
+  submissionUrl         String?
+  submittedAt           DateTime
+  
+  feedback              String?
+  grade                 String?
+  gradePercentage       Int?
+  gradedAt              DateTime?
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@unique([homeworkId, studentId])
+}
+
+model Conversation {
+  id                    String                  @id @default(cuid())
+  
+  isGroup               Boolean                 @default(false)
+  name                  String?
+  
+  participants          ConversationParticipant[]
+  messages              Message[]
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+}
+
+model ConversationParticipant {
+  id                    String                  @id @default(cuid())
+  conversationId        String
+  conversation          Conversation            @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  
+  userId                String
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  joinedAt              DateTime                @default(now())
+  lastReadAt            DateTime?
+  
+  createdAt             DateTime                @default(now())
+
+  @@unique([conversationId, userId])
+}
+
+model Message {
+  id                    String                  @id @default(cuid())
+  conversationId        String
+  conversation          Conversation            @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  
+  senderId              String
+  sender                User                    @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  
+  type                  MessageType             @default(TEXT)
+  content               String
+  attachmentUrl         String?
+  
+  isEdited              Boolean                 @default(false)
+  editedAt              DateTime?
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([conversationId])
+}
+
+model Announcement {
+  id                    String                  @id @default(cuid())
+  
+  title                 String
+  content               String
+  
+  createdById           String
+  createdBy             User                    @relation(fields: [createdById], references: [id])
+  
+  scope                 AnnouncementScope       @default(PERSONAL)
+  
+  tutorId               String?
+  tutor                 Tutor?                  @relation("TutorAnnouncements", fields: [tutorId], references: [id], onDelete: SetNull)
+  
+  targetStudentIds      String[]
+  targetBookingIds      String[]
+  
+  targetUserRoles       Role[]
+  targetFilters         String?
+  
+  isPinned              Boolean                 @default(false)
+  sendEmail             Boolean                 @default(true)
+  emailSentAt           DateTime?
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([createdById])
+}
+
+model Notification {
+  id                    String                  @id @default(cuid())
+  
+  type                  NotificationType
+  title                 String
+  message               String
+  
+  createdById           String
+  createdBy             User                    @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  
+  recipients            UserNotification[]
+  
+  bookingId             String?
+  announcementId        String?
+  messageId             String?
+  paymentId             String?
+  homeworkId            String?
+  
+  createdAt             DateTime                @default(now())
+
+  @@index([createdById])
+}
+
+model UserNotification {
+  id                    String                  @id @default(cuid())
+  notificationId        String
+  notification          Notification            @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  
+  userId                String
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  isRead                Boolean                 @default(false)
+  readAt                DateTime?
+  
+  createdAt             DateTime                @default(now())
+
+  @@unique([notificationId, userId])
+}
+
+model Payment {
+  id                    String                  @id @default(cuid())
+  
+  bookingId             String                  @unique
+  booking               Booking                 @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  
+  userId                String
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  amount                Float
+  currency              String                  @default("GBP")
+  status                PaymentStatus           @default(PENDING)
+  method                PaymentMethod           @default(STRIPE)
+  
+  stripeCheckoutSessionId String?
+  stripePaymentIntentId String?
+  stripeTransactionId   String?
+  
+  receiptUrl            String?
+  receiptEmailSentAt    DateTime?
+  
+  paidAt                DateTime?
+  refundedAt            DateTime?
+  refundReason          String?
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model TutorPayout {
+  id                    String                  @id @default(cuid())
+  
+  tutorId               String
+  tutor                 Tutor                   @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  userId                String
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  amount                Float
+  currency              String                  @default("GBP")
+  status                PaymentStatus           @default(PENDING)
+  
+  stripeTransferId      String?
+  stripeBankAccountId   String?
+  
+  periodStartDate       DateTime
+  periodEndDate         DateTime
+  
+  processedAt           DateTime?
+  
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@index([tutorId])
+}

@@ -1,12 +1,21 @@
+import { createApp } from './app';
+import { appConfig } from './config/env';
 
-const express = require("express");
+const app = createApp();
 
-const app = express();
-const port = process.env.PORT || 4000;
+const server = app.listen(appConfig.port, () => {
+  console.log(`🚀 Server running on http://localhost:${appConfig.port}`);
+  console.log(`📚 API Docs available at http://localhost:${appConfig.port}/api-docs`);
+  console.log(`🏥 Health check at http://localhost:${appConfig.port}/health`);
+  console.log(`Environment: ${appConfig.nodeEnv}`);
+});
 
-
-
-
-app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port}`);
+// Handle server errors
+server.on('error', (error: any) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Port ${appConfig.port} is already in use`);
+  } else {
+    console.error('Server error:', error);
+  }
+  process.exit(1);
 });
