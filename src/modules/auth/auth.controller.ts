@@ -1,4 +1,4 @@
-import { Response } from 'express';
+import { Response, Request } from 'express';
 import { AuthenticatedRequest } from '../../middleware/authenticateJWT';
 import { asyncHandler } from '../../utils/error-handler';
 import {
@@ -15,92 +15,95 @@ import { AuthService } from './auth.service';
 
 const authService = new AuthService();
 
-export const register = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+export const register = asyncHandler(async (req: Request, res: Response) => {
   const input = registerSchema.parse(req.body);
   const result = await authService.register(input);
-  
+
   res.status(201).json({
     success: true,
     data: result,
   });
 });
 
-export const login = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+export const login = asyncHandler(async (req: Request, res: Response) => {
   const input = loginSchema.parse(req.body);
   const result = await authService.login(input);
-  
+
   res.status(200).json({
     success: true,
     data: result,
   });
 });
 
-export const refreshToken = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+export const refreshToken = asyncHandler(async (req: Request, res: Response) => {
   const { refreshToken } = refreshTokenSchema.parse(req.body);
   const result = await authService.refreshAccessToken(refreshToken);
-  
+
   res.status(200).json({
     success: true,
     data: result,
   });
 });
 
-export const logout = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  if (!req.user) {
+export const logout = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as any;
+  if (!authReq.user) {
     return res.status(401).json({ success: false, error: { message: 'Not authenticated' } });
   }
 
   const refreshToken = req.body.refreshToken;
-  const result = await authService.logout(req.user.id, refreshToken);
-  
+  const result = await authService.logout(authReq.user.id, refreshToken);
+
   res.status(200).json({
     success: true,
     data: result,
   });
 });
 
-export const forgotPassword = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
   const { email } = forgotPasswordSchema.parse(req.body);
   const result = await authService.requestPasswordReset(email);
-  
+
   res.status(200).json({
     success: true,
     data: result,
   });
 });
 
-export const resetPassword = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
   const { token, password } = resetPasswordSchema.parse(req.body);
   const result = await authService.resetPassword(token, password);
-  
+
   res.status(200).json({
     success: true,
     data: result,
   });
 });
 
-export const changePassword = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  if (!req.user) {
+export const changePassword = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as any;
+  if (!authReq.user) {
     return res.status(401).json({ success: false, error: { message: 'Not authenticated' } });
   }
 
   const input = changePasswordSchema.parse(req.body);
-  const result = await authService.changePassword(req.user.id, input);
-  
+  const result = await authService.changePassword(authReq.user.id, input);
+
   res.status(200).json({
     success: true,
     data: result,
   });
 });
 
-export const getCurrentUser = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  if (!req.user) {
+export const getCurrentUser = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as any;
+  if (!authReq.user) {
     return res.status(401).json({ success: false, error: { message: 'Not authenticated' } });
   }
 
   res.status(200).json({
     success: true,
-    data: req.user,
+    data: authReq.user,
   });
 });
 
