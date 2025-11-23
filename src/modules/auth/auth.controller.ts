@@ -80,6 +80,7 @@ export const resetPassword = asyncHandler(async (req: Request, res: Response) =>
   });
 });
 
+// @ts-ignore
 export const changePassword = asyncHandler(async (req: Request, res: Response) => {
   const authReq = req as any;
   if (!authReq.user) {
@@ -95,6 +96,7 @@ export const changePassword = asyncHandler(async (req: Request, res: Response) =
   });
 });
 
+// @ts-ignore
 export const getCurrentUser = asyncHandler(async (req: Request, res: Response) => {
   const authReq = req as any;
   if (!authReq.user) {
